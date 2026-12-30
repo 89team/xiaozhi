@@ -14,6 +14,8 @@ Qiyu 构建会导出 `DSH_QIYU_INTERNAL_UNSIGNED=1`。仅在未签名 Windows �
 
 当前 Qiyu 安装包不声明更新服务。若以后接入内网更新源，应先明确员工设备的可达性和更新策略，再移除此例外。GitHub 托管 runner 无需为构建解析或连接仅员工内网可访问的域名。
 
+已关闭 DSH CI、发布和真实 API E2E workflow 对 push、pull request 和定时事件的自动响应。Qiyu Windows 安装包仍通过 Actions 手动运行。
+
 ## Alternatives considered
 
 **生成包含公网占位域名的 `.env.windows`。** 不采用，因为占位域名会成为安装包中的策略地址，且不代表员工可用的服务。

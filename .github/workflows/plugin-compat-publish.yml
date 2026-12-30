@@ -1,17 +1,12 @@
 name: plugin-compat-publish
 
-# Publishes each plugin-compat run's community and plugin index reports as pull request comments and
-# deletes expired preview refs daily. Each job is one call of the deepseek-harness-check plugin-compat
-# action at master, which validates the analysis artifacts before any write
-# (packages/plugin-compat/README.md there). SECURITY: that repository's master runs with the publish
-# jobs' write token and with the internal job's secrets on persistent self-hosted runners.
+# Automatic plugin-compatibility publishing and preview cleanup are disabled in this repository.
+# The companion action validates reports before any write (packages/plugin-compat/README.md there).
+# SECURITY: that repository's master runs with the publish jobs' write token and with the internal
+# job's secrets on persistent self-hosted runners.
 
 on:
-  workflow_run:
-    workflows: [plugin-compat]
-    types: [completed]
-  schedule:
-    - cron: '17 3 * * *'
+  workflow_dispatch:
 
 permissions: {}
 

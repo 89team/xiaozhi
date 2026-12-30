@@ -14,6 +14,8 @@ The Qiyu build exports `DSH_QIYU_INTERNAL_UNSIGNED=1`. For unsigned Windows pack
 
 The package does not declare an update service. If Qiyu later gains an intranet update feed, that change must define its employee-device reachability and update policy before removing this exception. GitHub-hosted runners do not need to resolve or contact an employee-only origin to build a package.
 
+Automatic DSH CI, release, and real-API E2E runs are disabled for push, pull-request, and scheduled events. The Qiyu Windows package remains the intended manual Actions run.
+
 ## Alternatives considered
 
 **Generate `.env.windows` with placeholder public origins.** Rejected because those origins would become package policy values and do not identify an employee service.

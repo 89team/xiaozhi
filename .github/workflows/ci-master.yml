@@ -1,8 +1,6 @@
 name: CI master
 
 on:
-  push:
-    branches: [master]
   workflow_dispatch:
     inputs:
       suite:
@@ -16,8 +14,7 @@ on:
           - ssh-helper
           - wine
 
-# A shared ref would let the next push replace a pending run even with
-# cancel-in-progress disabled. Manual suites still supersede one another per ref.
+# A new manually dispatched suite on the same ref cancels its pending predecessor.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}

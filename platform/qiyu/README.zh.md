@@ -22,6 +22,8 @@
 
 构建只在 GitHub 托管的 Windows runner 上运行。不要启动 **Package Desktop · Windows · x64**；这是 DSH 的打包 workflow，不会生成旗驭小智安装包。Qiyu workflow 不会调用它，也不会另行打包 DSH。
 
+已关闭 DSH CI、发布和真实 API E2E workflow 对 push、pull request 和定时事件的自动响应。Windows 安装包请运行 Qiyu workflow。
+
 运行结束后打开该次 run，从 **Artifacts** 下载 `qiyu-windows-x64-<运行编号>`。产物包含 `.exe` 安装包和 `SHA256-win-x64.txt`。由于安装包未签名，Windows 可能显示 SmartScreen 提示。
 
 安装包文件名使用 Qiyu 版本号；应用“关于”面板显示源码版本。应用 ID 为 `cn.faw.qiyu.xiaozhi.work`。

@@ -22,6 +22,8 @@ In the GitHub repository, open **Actions**, select **旗驭小智 · Windows 云
 
 The build runs only on a GitHub-hosted Windows runner. Do not start **Package Desktop · Windows · x64**; that is the DSH packaging workflow and does not produce the Qiyu-branded installer. The Qiyu workflow does not call it and builds no separate DSH package.
 
+Automatic DSH CI, release, and real-API E2E runs are disabled for push, pull-request, and scheduled events. Use the Qiyu workflow for the Windows package.
+
 When the run finishes, open the run and download `qiyu-windows-x64-<run number>` from **Artifacts**. The artifact contains the `.exe` installer and `SHA256-win-x64.txt`. Windows may show a SmartScreen warning because the installer is unsigned.
 
 The installer filename uses the Qiyu version. The app’s About panel shows the source version. Its app ID is `cn.faw.qiyu.xiaozhi.work`.

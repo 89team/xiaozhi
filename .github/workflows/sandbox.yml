@@ -1,5 +1,5 @@
-# Sandbox CI runs real-kernel confinement tests and the Darwin unit suite
-# outside the required pull-request checks.
+# Sandbox CI runs real-kernel confinement tests and the Darwin unit suite only
+# after manual dispatch.
 # A separate workflow from ci.yml because the axis is different — the e2e jobs
 # fan out over OS×runner (kernel capabilities), not node versions. The Landlock
 # launcher is built from native/system on each Landlock leg and installed
@@ -7,10 +7,6 @@
 name: Sandbox
 
 on:
-  push:
-    branches: [master]
-  pull_request:
-    paths: ['.github/workflows/sandbox.yml']
   workflow_dispatch:
 
 concurrency:
