@@ -11,7 +11,7 @@
 | `scripts/apply-qiyu-branding.sh` | 设置产品名和界面文案，替换 Windows/Linux 与 macOS 图标、Windows 托盘图标和欢迎页图片，并将欢迎页登录按钮改为钉钉登录 |
 | `scripts/precache-primary-runtime.mjs` | 下载 Python 运行时并按 `lock.json` 校验 |
 | `scripts/make-tray-ico.sh` | 在 macOS 上从 `assets/icon-qiyu.png` 重新生成 `assets/tray-qiyu.ico` |
-| `patches/local-patches.patch` | 加入预装插件逻辑和钉钉欢迎页流程，跳过 Swift 动画组件，并在未配置更新源时保持更新检查空闲 |
+| `patches/local-patches.patch` | 加入预装插件逻辑和钉钉欢迎页流程，跳过 Swift 动画组件，在无更新源时保持更新检查空闲，并在内部 Windows 安装包中省略 DSH 更新策略元数据 |
 | `assets/` | 品牌图标（`icon-qiyu.icns`、`icon-qiyu.png`、`tray-qiyu.ico`）、欢迎页图片和 `dsh-xiaozhi.tgz` 插件包 |
 
 ## 在 GitHub 云端打包 Windows 版本
@@ -25,6 +25,8 @@
 运行结束后打开该次 run，从 **Artifacts** 下载 `qiyu-windows-x64-<运行编号>`。产物包含 `.exe` 安装包和 `SHA256-win-x64.txt`。由于安装包未签名，Windows 可能显示 SmartScreen 提示。
 
 安装包文件名使用 Qiyu 版本号；应用“关于”面板显示源码版本。应用 ID 为 `cn.faw.qiyu.xiaozhi.work`。
+
+这是供内部使用的未签名安装包，不配置更新源或强制更新策略。Qiyu 构建会设置自己的应用 ID，并跳过 DSH Windows 策略文件，因此 GitHub 托管 runner 不需要被忽略的 `apps/desktop/.env.windows` 文件，也不需要内网服务地址。DSH 自身的 Windows 打包仍使用原有策略配置。
 
 ## 更换 logo
 
@@ -49,5 +51,7 @@ GitHub 托管 runner 无法访问内网 registry，因此要将插件 tarball �
 git diff -- <changed-files> > platform/qiyu/patches/local-patches.patch
 git apply --check platform/qiyu/patches/*.patch
 ```
+
+同步 DSH 源码时，应一起检查 `package-target.ts`、`desktop-package-environment.mjs` 和 `electron-builder-config.mjs` 中 Qiyu unsigned Windows 打包相关改动。保留 DSH 标准策略校验；Qiyu 专用例外及其原因记录在[内部 Windows 安装包说明](../../.agents/notes/implemented/process/2026-12-30-qiyu-windows-internal-package.zh.md)中。
 
 当前补丁基于 2026-12-29 的 `master` 源码生成。

@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-30-qiyu-windows-internal-package.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-30-qiyu-windows-internal-package.md
+/agent-note-keep-the-qiyu-windows-package-independent-of-dsh-update-policy:
+  en: 06a08f4536235b8d
+  zh: 12d4d40364b887fa
+/agent-note-keep-the-qiyu-windows-package-independent-of-dsh-update-policy/problem:
+  en: 5c87072642b3278f
+  zh: 4c8a19997c2237e8
+/agent-note-keep-the-qiyu-windows-package-independent-of-dsh-update-policy/decision:
+  en: ccffd1e6ade5d287
+  zh: f3bb568d97ba8e19
+/agent-note-keep-the-qiyu-windows-package-independent-of-dsh-update-policy/alternatives-considered:
+  en: 11282766b8a311ac
+  zh: ef6560bdb1ba6659
+/agent-note-keep-the-qiyu-windows-package-independent-of-dsh-update-policy/consequences:
+  en: 85c1c83644d682c2
+  zh: 181c7f9462ef502c
+/agent-note-keep-the-qiyu-windows-package-independent-of-dsh-update-policy/verification:
+  en: b42406b12ed5c9ee
+  zh: cbc21a68d1f2a25b

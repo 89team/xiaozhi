@@ -86,6 +86,7 @@ info "预装插件：dsh-xiaozhi@${PLUGIN_VERSION}（$(wc -c < "$TGZ" | tr -d ' 
 # 该 Windows 品牌包不构建 Swift 动画组件；页面标题使用品牌名。
 export DSH_CUA_ANIMATOR_SKIP=1
 export DSH_CLIENT_TITLE=旗驭小智
+export DSH_QIYU_INTERNAL_UNSIGNED=1
 
 info "预下载 Python 运行时（${TARGET}，SHA-256 校验）..."
 node "$HERE/precache-primary-runtime.mjs" \

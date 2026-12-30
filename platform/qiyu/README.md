@@ -11,7 +11,7 @@ All Qiyu Xiaozhi branding, DingTalk sign-in, and the preinstalled `dsh-xiaozhi` 
 | `scripts/apply-qiyu-branding.sh` | Set the product name and UI copy, replace Windows/Linux and macOS icons, replace the Windows tray icon and welcome artwork, and change the welcome sign-in label to DingTalk |
 | `scripts/precache-primary-runtime.mjs` | Download the Python runtime and verify it against `lock.json` |
 | `scripts/make-tray-ico.sh` | Regenerate `assets/tray-qiyu.ico` from `assets/icon-qiyu.png` on macOS |
-| `patches/local-patches.patch` | Add the preinstalled-plugin logic and DingTalk welcome flow, skip the Swift animation component, and keep update checks idle when no update source is configured |
+| `patches/local-patches.patch` | Add the preinstalled-plugin logic and DingTalk welcome flow, skip the Swift animation component, keep update checks idle without an update source, and omit DSH update-policy metadata from the internal Windows package |
 | `assets/` | Brand icons (`icon-qiyu.icns`, `icon-qiyu.png`, `tray-qiyu.ico`), welcome artwork, and the `dsh-xiaozhi.tgz` plugin package |
 
 ## Build the Windows package on GitHub
@@ -25,6 +25,8 @@ The build runs only on a GitHub-hosted Windows runner. Do not start **Package De
 When the run finishes, open the run and download `qiyu-windows-x64-<run number>` from **Artifacts**. The artifact contains the `.exe` installer and `SHA256-win-x64.txt`. Windows may show a SmartScreen warning because the installer is unsigned.
 
 The installer filename uses the Qiyu version. The app’s About panel shows the source version. Its app ID is `cn.faw.qiyu.xiaozhi.work`.
+
+This internal unsigned package has no update feed or mandatory-update policy. The Qiyu build sets its app ID and skips the DSH Windows policy file, so GitHub-hosted runners do not need the ignored `apps/desktop/.env.windows` file or intranet-only service URLs. Standard DSH Windows packaging still uses its normal policy configuration.
 
 ## Replace the logo
 
@@ -49,5 +51,7 @@ Before building, `ci-build.sh` checks that each patch applies to the selected so
 git diff -- <changed-files> > platform/qiyu/patches/local-patches.patch
 git apply --check platform/qiyu/patches/*.patch
 ```
+
+When syncing DSH source, review the Qiyu unsigned Windows handling in `package-target.ts`, `desktop-package-environment.mjs`, and `electron-builder-config.mjs` together. Keep the standard DSH policy checks intact; the Qiyu-only exception and its rationale are recorded in [the internal Windows package note](../../.agents/notes/implemented/process/2026-12-30-qiyu-windows-internal-package.md).
 
 The current patch was prepared against the `master` source on 2026-12-29.

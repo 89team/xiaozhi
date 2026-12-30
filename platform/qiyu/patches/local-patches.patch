@@ -24,7 +24,16 @@ index 660248fc7c..140b455f71 100644
  import { readFile, writeFile } from 'node:fs/promises'
  import { join, relative, sep } from 'node:path'
  import { fileURLToPath } from 'node:url'
-@@ -115,7 +115,7 @@ export function createElectronBuilderConfig(
+@@ -67,6 +67,7 @@ export function createElectronBuilderConfig(
+   const packagesMacOS = resolvedPlatform === 'darwin'
+   const packagesWindows = resolvedPlatform === 'win32'
+-  const policy = !packagesWindows && unsigned ? undefined : resolveDesktopPolicyEnvironment(env)
++  const policy = unsigned && (!packagesWindows || env.DSH_QIYU_INTERNAL_UNSIGNED === '1')
++    ? undefined : resolveDesktopPolicyEnvironment(env)
+   if (resolvedPlatform === 'win32') installWindowsDirectoryInstaller()
+   const macOSSigning = packagesMacOS && !unsigned ? resolveMacOSSigningEnvironment(env) : undefined
+   if (packagesMacOS && !unsigned && !skipNotarization) resolveMacOSNotarizationEnvironment(env)
+@@ -115,7 +116,7 @@ export function createElectronBuilderConfig(
    const packaged = resolveDesktopBuildCommit(env)
    return {
      appId,
@@ -404,3 +413,103 @@ index 59f4972836..915c587e4a 100644
    // `dotnet --version` fails without an SDK. `xcode-select` reports a missing developer directory without the
    // installation dialog that `xcrun` opens on such a machine.
    const installed = process.platform === 'win32'
+diff --git a/apps/desktop/scripts/desktop-package-environment.mjs b/apps/desktop/scripts/desktop-package-environment.mjs
+index 48a66b457a..cbc6cc0ea2 100644
+--- a/apps/desktop/scripts/desktop-package-environment.mjs
++++ b/apps/desktop/scripts/desktop-package-environment.mjs
+@@ -133,7 +133,8 @@ export function validateDesktopPackageEnvironment(environment, target, options =
+     }
+     return
+   }
+-  if (target.platform !== 'darwin' || !options.unsigned) resolveDesktopPolicyEnvironment(environment)
++  const qiyuInternalUnsigned = options.unsigned && environment.DSH_QIYU_INTERNAL_UNSIGNED === '1'
++  if ((target.platform !== 'darwin' || !options.unsigned) && !qiyuInternalUnsigned) resolveDesktopPolicyEnvironment(environment)
+   if (target.platform === 'darwin') resolveMacOSPackageSettings(environment)
+   else resolveWindowsPackageSettings(environment)
+   if (options.unsigned) return
+diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/package-target.ts
+index ca8893abd8..0ac186fd32 100644
+--- a/apps/desktop/scripts/package-target.ts
++++ b/apps/desktop/scripts/package-target.ts
+@@ -357,11 +357,14 @@ async function main(): Promise<void> {
+   if (invocation.skipNotarization) {
+     process.stdout.write('desktop package: skipping notarization and stapling; internal debugging only, not qualified for distribution or update publishing\n')
+   }
+-  const environment = (target.platform !== 'win32' && invocation.unsigned)
++  const qiyuInternalUnsigned = target.platform === 'win32' && invocation.unsigned
++    && process.env.DSH_QIYU_INTERNAL_UNSIGNED === '1'
++  const environment = (target.platform !== 'win32' && invocation.unsigned) || qiyuInternalUnsigned
+     ? localUnsignedPackageEnvironment()
+     : loadDesktopPackageEnvironment(target.platform, process.env, APP_ROOT, {
+       unsigned: invocation.unsigned, prepareOnly: invocation.prepareOnly,
+     })
++  if (qiyuInternalUnsigned) environment.DSH_DESKTOP_APP_ID = 'cn.faw.qiyu.xiaozhi.work'
+   const productVersion = packageVersion(join(APP_ROOT, 'package.json'), 'desktop package')
+   // Release settings come from the selected configuration files, so the version this run publishes is an
+   // argument; the environment variable below only carries it to the child processes that build.
+diff --git a/apps/desktop/tests/desktop-package-environment.spec.ts b/apps/desktop/tests/desktop-package-environment.spec.ts
+index 82789e8bb8..0fe35480e8 100644
+--- a/apps/desktop/tests/desktop-package-environment.spec.ts
++++ b/apps/desktop/tests/desktop-package-environment.spec.ts
+@@ -140,6 +140,15 @@ describe('Desktop local packaging configuration', () => {
+     expect(parent.DSH_DESKTOP_APP_ID).toBe('com.example.release')
+   })
+ 
++  it('accepts the Qiyu internal unsigned Windows mode without an update policy', () => {
++    const environment = {
++      DSH_QIYU_INTERNAL_UNSIGNED: '1',
++      DSH_DESKTOP_APP_ID: 'cn.faw.qiyu.xiaozhi.work',
++      DSH_DESKTOP_UNSIGNED: '1',
++    }
++    expect(() => validateDesktopPackageEnvironment(environment, WINDOWS, { unsigned: true })).not.toThrow()
++  })
++
+   it('takes cache concurrency from the Windows file and defaults to four without ambient overrides', async () => {
+     await withDirectory(async (directory) => {
+       const parent = { DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_CONCURRENCY: '8' }
+diff --git a/apps/desktop/tests/installer-packaging.spec.ts b/apps/desktop/tests/installer-packaging.spec.ts
+index c7f9177ef5..53bcc7bdab 100644
+--- a/apps/desktop/tests/installer-packaging.spec.ts
++++ b/apps/desktop/tests/installer-packaging.spec.ts
+@@ -93,8 +93,8 @@ describe('installer preparation preserves application dependencies', () => {
+       })
+       const appInfo = new AppInfo(metadataPackager, undefined)
+       expect(appInfo.companyName).toBe('Hangzhou DeepSeek Artificial Intelligence Co., Ltd.')
+-      expect(appInfo.copyright).toBe(`Copyright © ${new Date().getFullYear()} DeepSeek Harness`)
++      expect(appInfo.copyright).toBe(`Copyright © ${new Date().getFullYear()} 旗驭小智`)
+       if (platform === 'win32') {
+-        expect(expandMacro(config.nsis.uninstallDisplayName, null, appInfo, {}, false)).toBe('DeepSeek Harness')
++        expect(expandMacro(config.nsis.uninstallDisplayName, null, appInfo, {}, false)).toBe('旗驭小智')
+         expect(config.nsis.installerLanguages).toEqual(readInstallerLocales().map(locale => locale.id))
+       }
+@@ -142,6 +142,30 @@ describe('installer preparation preserves application dependencies', () => {
+     expect(config.artifactName).toBe('deepseek-harness-${version}-${os}-${arch}-unsigned.${ext}')
+   })
+ 
++  it('omits update policy metadata from the Qiyu internal unsigned Windows package', async () => {
++    const { createElectronBuilderConfig } = await import('../scripts/electron-builder-config.mjs')
++    const config = createElectronBuilderConfig({
++      DSH_QIYU_INTERNAL_UNSIGNED: '1',
++      DSH_DESKTOP_APP_ID: 'cn.faw.qiyu.xiaozhi.work',
++      DSH_DESKTOP_TARGET_PLATFORM: 'win32',
++      DSH_DESKTOP_TARGET_ARCH: 'x64',
++      DSH_DESKTOP_UNSIGNED: '1',
++    }, 'win32', 'x64')
++    expect(config.appId).toBe('cn.faw.qiyu.xiaozhi.work')
++    expect(config.extraMetadata).not.toHaveProperty('dshMandatoryUpdatePolicy')
++    expect(config.publish).toBeNull()
++  })
++
++  it('still requires update policy settings for standard unsigned Windows packages', async () => {
++    const { createElectronBuilderConfig } = await import('../scripts/electron-builder-config.mjs')
++    expect(() => createElectronBuilderConfig({
++      DSH_DESKTOP_APP_ID: 'com.example.installer',
++      DSH_DESKTOP_TARGET_PLATFORM: 'win32',
++      DSH_DESKTOP_TARGET_ARCH: 'x64',
++      DSH_DESKTOP_UNSIGNED: '1',
++    }, 'win32', 'x64')).toThrow('DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN')
++  })
++
+   it('packages every preload entry point the shell loads', async () => {
+     const { readdirSync, readFileSync } = await import('node:fs')
+     const sourceDirectory = new URL('../src/', import.meta.url)
