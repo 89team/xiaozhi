@@ -39,7 +39,7 @@ jobs:
         run: git config --global core.autocrlf false
 
       - name: 检出打包源码
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           ref: ${{ inputs.ref || github.ref }}
