@@ -1,0 +1,74 @@
+name: 旗驭小智 · Windows 云端打包
+
+# 只在 GitHub 托管的 Windows runner 上打包 Qiyu；不会调用 DSH 自带的 Windows 打包 workflow。
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Qiyu 安装包版本号（例如 0.1.4）'
+        required: true
+        default: '0.1.4'
+      ref:
+        description: '源码分支或 tag；留空使用页面上选中的分支'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  package:
+    name: Qiyu Windows x64
+    concurrency:
+      group: qiyu-windows-package-${{ inputs.ref || github.ref }}
+      cancel-in-progress: false
+    runs-on: windows-latest
+    timeout-minutes: 150
+    env:
+      TARGET: win-x64
+      VERSION: ${{ inputs.version }}
+      # GitHub-hosted runner 直接使用官方资源地址。
+      DSH_GITHUB_MIRROR: ''
+      DSH_PYPI_MIRROR: 'https://files.pythonhosted.org/'
+    steps:
+      - name: 设置 Git 行尾规则
+        run: git config --global core.autocrlf false
+
+      - name: 检出打包源码
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v7.0.0
+        with:
+          node-version: '^24.22.3'
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v5.0.0
+        with:
+          version: 11.28.5
+          run_install: false
+
+      - name: 在 GitHub Windows runner 构建 Qiyu 安装包
+        run: bash platform/qiyu/scripts/ci-build.sh
+
+      - name: 核对产物
+        run: |
+          ls -la platform/qiyu/output
+          cat platform/qiyu/output/SHA256-win-x64.txt
+
+      - name: 上传 Qiyu 安装包
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: qiyu-windows-x64-${{ github.run_number }}
+          path: |
+            platform/qiyu/output/*.exe
+            platform/qiyu/output/SHA256-win-x64.txt
+          if-no-files-found: error
+          retention-days: 14

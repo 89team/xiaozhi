@@ -1,0 +1,406 @@
+diff --git a/apps/desktop/scripts/build-cua-animator.ts b/apps/desktop/scripts/build-cua-animator.ts
+index ead5239865..1ed92cf9e7 100644
+--- a/apps/desktop/scripts/build-cua-animator.ts
++++ b/apps/desktop/scripts/build-cua-animator.ts
+@@ -12,6 +12,8 @@ import { matchingArchitecture, nativeBuildEnvironment } from './native-package-b
+ export function buildCuaAnimator(root: string, target: { platform: string; arch: string }): void {
+   const plugin = join(root, 'node_modules/@deepseek-ai/dsh-cua-animations')
+   if (!existsSync(join(plugin, 'package.json'))) return
++  // Local packaging opt-out for machines whose Swift toolchain cannot build the animator; the runtime then omits it.
++  if (process.env.DSH_CUA_ANIMATOR_SKIP === '1') return
+   const native = join(plugin, 'native')
+   execFileSync(process.execPath, [join(native, 'build.mjs'), '--arch', target.arch],
+     { cwd: plugin, env: nativeBuildEnvironment(target.arch), stdio: 'inherit' })
+diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
+index 660248fc7c..140b455f71 100644
+--- a/apps/desktop/scripts/electron-builder-config.mjs
++++ b/apps/desktop/scripts/electron-builder-config.mjs
+@@ -2,7 +2,7 @@ import { readInstallerLocales, renderInstallerStrings } from './installer-locale
+ import { officePackageDirectories } from '../../../scripts/libreoffice-packages.mjs'
+ import { sharedTextureAddonNames, verifySharedTextureAddons } from './verify-shared-texture.mjs'
+ import { X509Certificate } from 'node:crypto'
+-import { readFileSync } from 'node:fs'
++import { existsSync, readFileSync } from 'node:fs'
+ import { readFile, writeFile } from 'node:fs/promises'
+ import { join, relative, sep } from 'node:path'
+ import { fileURLToPath } from 'node:url'
+@@ -115,7 +115,7 @@ export function createElectronBuilderConfig(
+   const packaged = resolveDesktopBuildCommit(env)
+   return {
+     appId,
+-    protocols: [{ name: 'DeepSeek Harness', schemes: ['dsh'] }],
++    protocols: [{ name: '旗驭小智', schemes: ['dsh'] }],
+     extraMetadata: {
+       dshDesktopAppId: appId,
+       dshDesktopUpdateChannel: update?.channel ?? resolveDesktopUpdateChannel(env),
+@@ -123,7 +123,7 @@ export function createElectronBuilderConfig(
+       ...buildVersion === productVersion ? {} : { version: buildVersion },
+       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
+     },
+-    productName: 'DeepSeek Harness',
++    productName: '旗驭小智',
+     // The default copyright uses author.name; this line names the product instead.
+     copyright: `Copyright © ${new Date().getFullYear()} \${productName}`,
+     // Unsigned builds carry their own suffix so a shared file can never pass for a release artifact.
+@@ -169,17 +169,20 @@ export function createElectronBuilderConfig(
+     asarUnpack: unpack,
+     extraResources: [
+       { from: buildPaths.runtime, to: 'runtime' },
++      // Plugins shipped for local brand packages; official packages generate no directory and ship none.
++      ...(existsSync(fileURLToPath(new URL('../resources/preinstalled', import.meta.url)))
++        ? [{ from: fileURLToPath(new URL('../resources/preinstalled', import.meta.url)), to: 'preinstalled', filter: ['**/*'] }] : []),
+       { from: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
+       // Windows tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
+       ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
+     ],
+     mac: {
+-      icon: fileURLToPath(new URL('../resources/icon-macos.png', import.meta.url)),
++      icon: fileURLToPath(new URL('../resources/icon-qiyu.icns', import.meta.url)),
+       category: 'public.app-category.developer-tools',
+       // macOS matches the application locale against this bundle, not Electron Framework resources.
+       extendInfo: {
+         CFBundleLocalizations: ['en', 'zh_CN', 'ja', 'es', 'fr', 'de', 'ru', 'pt'],
+-        NSMicrophoneUsageDescription: 'DeepSeek Harness uses your microphone to transcribe speech into message drafts.',
++        NSMicrophoneUsageDescription: '旗驭小智 uses your microphone to transcribe speech into message drafts.',
+       },
+       // Ad-hoc signing keeps the modified Electron executable runnable without a Developer ID.
+       identity: unsigned ? '-' : macOSSigning?.signingIdentity,
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 5d5d267fdd..d8d4c9bf32 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -53,6 +53,7 @@ import { runOperationReportJob, type OperationReportJobResult } from './operatio
+ import { openWelcomeWindow } from './welcome-window.ts'
+ import { WELCOME_IPC, needsWelcome, type WelcomeNotice } from './welcome-api.ts'
+ import { connectDesktopWelcome, type DesktopWelcomeBackend } from './welcome-backend.ts'
++import { withXiaozhiWelcome } from './xiaozhi-welcome.ts'
+ import { DesktopUpdateJournal } from './update-journal.ts'
+ import { DesktopUpdatePreparationError } from './update-error.ts'
+ import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
+@@ -615,7 +616,8 @@ async function main(): Promise<void> {
+           .catch((error: unknown) => { console.error('desktop: legacy Host cookie cleanup failed', error) })
+         if (ready.injections === undefined) throw new Error('Desktop Host did not provide boot injections')
+         injections = ready.injections
+-        welcomeBackend = connectDesktopWelcome(ready.url, cookie)
++        // The preinstalled dsh-xiaozhi login counts as signed in; without the plugin the wrapper changes nothing.
++        welcomeBackend = withXiaozhiWelcome(connectDesktopWelcome(ready.url, cookie), ready.url, cookie)
+         analyticsEnabled = await welcomeBackend.analyticsEnabled().catch(() => false)
+         if (!reportedLaunch) { reportedLaunch = true; void track('desktop_app_launch', {}) }
+         stopAccount?.()
+@@ -1285,7 +1287,7 @@ async function main(): Promise<void> {
+   const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
+     : join(process.resourcesPath, 'icon.png')
+   app.setAboutPanelOptions({
+-    applicationName: 'DeepSeek Harness',
++    applicationName: '旗驭小智',
+     applicationVersion: app.getVersion(),
+     // The release has no separate build number; omit Electron's bundle version.
+     version: '',
+diff --git a/apps/desktop/src/preinstalled-plugins.ts b/apps/desktop/src/preinstalled-plugins.ts
+new file mode 100644
+index 0000000000..1cc99caeed
+--- /dev/null
++++ b/apps/desktop/src/preinstalled-plugins.ts
+@@ -0,0 +1,82 @@
++/** Install or upgrade plugins shipped inside the application package before the Host starts. */
++import { execFile } from 'node:child_process'
++import { existsSync, readFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { promisify } from 'node:util'
++import semver from 'semver'
++import { readProfileManifest } from '@deepseek-ai/dsh-app-boot'
++
++const run = promisify(execFile)
++
++/** One plugin shipped under `Resources/preinstalled`, listed in `preinstalled-plugins.json`. */
++export interface PreinstalledPlugin {
++  readonly name: string
++  readonly version: string
++  /** Tarball file name kept stable across releases: the profile stores this path as its dependency spec. */
++  readonly file: string
++}
++
++/**
++ * Read the shipped plugin list.
++ * @param resourcesPath - Electron `process.resourcesPath` of the running application.
++ * @returns Plugins to ensure, or an empty list for packages that ship none.
++ */
++export function readPreinstalledPlugins(resourcesPath: string): PreinstalledPlugin[] {
++  const manifest = join(resourcesPath, 'preinstalled', 'preinstalled-plugins.json')
++  if (!existsSync(manifest)) return []
++  const parsed: unknown = JSON.parse(readFileSync(manifest, 'utf8'))
++  if (!Array.isArray(parsed)) return []
++  return parsed.filter((item): item is PreinstalledPlugin => {
++    if (typeof item !== 'object' || item === null) return false
++    const { name, version, file } = item as Partial<PreinstalledPlugin>
++    return typeof name === 'string' && typeof version === 'string' && typeof file === 'string'
++  })
++}
++
++/**
++ * Decide whether the profile already satisfies one shipped plugin.
++ * Linked development checkouts stay untouched; otherwise the installed version must be valid and not older.
++ * @param profileDir - Desktop profile directory.
++ * @param plugin - Shipped plugin to compare against.
++ * @returns Whether no installation is needed.
++ */
++export function preinstalledPluginSatisfied(profileDir: string, plugin: PreinstalledPlugin): boolean {
++  const spec = readProfileManifest('dsh', profileDir).dependencies?.[plugin.name]
++  if (spec === undefined) return false
++  if (typeof spec === 'string' && spec.startsWith('link:')) return true
++  const installedManifest = join(profileDir, 'node_modules', plugin.name, 'package.json')
++  if (!existsSync(installedManifest)) return false
++  const installed: unknown = JSON.parse(readFileSync(installedManifest, 'utf8')).version
++  return typeof installed === 'string' && semver.valid(installed) !== null && semver.gte(installed, plugin.version)
++}
++
++/**
++ * Install or upgrade every shipped plugin through the profile's own plugin CLI, offline.
++ * A failure is reported and never blocks startup; the plugin manager still offers the ordinary install path.
++ * @param options - Running Electron executable, bundled dsh runtime, dsh home, and the shipped plugin list.
++ * @returns Names and versions of the plugins this call installed.
++ */
++export async function ensurePreinstalledPlugins(options: {
++  readonly resourcesPath: string
++  readonly profileDir: string
++  readonly dshHome: string
++  readonly dsh: string
++  readonly plugins: readonly PreinstalledPlugin[]
++}): Promise<string[]> {
++  const installed: string[] = []
++  for (const plugin of options.plugins) {
++    if (preinstalledPluginSatisfied(options.profileDir, plugin)) continue
++    const tarball = join(options.resourcesPath, 'preinstalled', plugin.file)
++    const cli = join(options.dsh, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'lib', 'cli.js')
++    if (!existsSync(tarball) || !existsSync(cli)) continue
++    try {
++      await run(process.execPath, ['--expose-internals', cli, 'plugin', '--profile', 'desktop', 'add', `file:${tarball}`, '--offline', '--ignore-scripts'], {
++        cwd: options.dshHome, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DSH_HOME: options.dshHome }, timeout: 120_000, windowsHide: true,
++      })
++      installed.push(`${plugin.name}@${plugin.version}`)
++    } catch (error) {
++      console.error(`desktop preinstalled plugin: ${plugin.name} was not installed: ${error instanceof Error ? error.message : String(error)}`)
++    }
++  }
++  return installed
++}
+diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-manager.ts
+index 3cb90d6d6d..03d2c5f2c7 100644
+--- a/apps/desktop/src/project-manager.ts
++++ b/apps/desktop/src/project-manager.ts
+@@ -13,7 +13,7 @@ import {
+   writeFileSync,
+   writeSync,
+ } from 'node:fs'
+-import { join } from 'node:path'
++import { dirname, join } from 'node:path'
+ import {
+   DESKTOP_HOST_PACKAGE,
+   desktopCorePackageOverrides,
+@@ -22,6 +22,7 @@ import {
+ import type { DesktopPaths } from './paths.ts'
+ import type { DesktopRelease } from './release.ts'
+ import { readDesktopRuntime } from './runtime-tree.ts'
++import { ensurePreinstalledPlugins, readPreinstalledPlugins } from './preinstalled-plugins.ts'
+ import { initProfile, readProfileManifest, writeProfileBundles, removeLinkProjections, sanitizeProfile } from '@deepseek-ai/dsh-app-boot'
+ import { PROFILE_TEMPLATES, type ProfileTemplate } from '@deepseek-ai/dsh-official-bundles'
+ 
+@@ -78,7 +79,8 @@ export class DesktopProjectManager {
+   }
+ 
+   /**
+-   * Load application metadata and prepare the external plugin profile without installing packages.
++   * Load application metadata and prepare the external plugin profile without installing packages,
++   * then bring plugins shipped inside this package up to their bundled version.
+    */
+   async applyRelease(): Promise<void> {
+     await this.withLock(() => {
+@@ -88,6 +90,14 @@ export class DesktopProjectManager {
+       createPluginProfile(this.paths.profile)
+       removeLinkProjections(this.paths.profile)
+     })
++    // Packages that ship no plugins list install nothing; the Host must only start after the list is satisfied.
++    await ensurePreinstalledPlugins({
++      resourcesPath: process.resourcesPath,
++      profileDir: this.paths.profile,
++      dshHome: dirname(dirname(this.paths.profile)),
++      dsh: this.runtime.dsh,
++      plugins: readPreinstalledPlugins(process.resourcesPath),
++    })
+   }
+ 
+   private async withLock<T>(operation: () => T | Promise<T>): Promise<T> {
+diff --git a/apps/desktop/src/update-coordinator.ts b/apps/desktop/src/update-coordinator.ts
+index c29e4783bb..404476a639 100644
+--- a/apps/desktop/src/update-coordinator.ts
++++ b/apps/desktop/src/update-coordinator.ts
+@@ -291,7 +291,8 @@ export class DesktopUpdateCoordinator {
+     const generation = this.generation
+     try {
+       this.assertLive()
+-      if (!this.enabled()) throw new Error('desktop update: this application has no packaged update source')
++      // Local unsigned builds ship without a packaged update source; stay idle so the shell offers no retry.
++      if (!this.enabled()) return this.setState({ phase: 'idle' })
+       const result = await this.updater.checkForUpdates()
+       if (generation !== this.generation || this.disposed) return this.current
+       if (result === null) throw new Error('desktop update: no check result was returned')
+diff --git a/apps/desktop/src/xiaozhi-welcome.ts b/apps/desktop/src/xiaozhi-welcome.ts
+new file mode 100644
+index 0000000000..361b432e4f
+--- /dev/null
++++ b/apps/desktop/src/xiaozhi-welcome.ts
+@@ -0,0 +1,138 @@
++/** Route the Desktop welcome sign-in through the preinstalled dsh-xiaozhi DingTalk login instead of the Platform account. */
++import { randomUUID } from 'node:crypto'
++import type { AccountView, SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
++import type { DesktopAccountBackend } from './account-backend.ts'
++import type { DesktopWelcomeBackend } from './welcome-backend.ts'
++
++/** Fields of `/api/xiaozhi/status` this wrapper reads. */
++interface XiaozhiStatus {
++  readonly linked?: unknown
++}
++
++/** Fields of `/api/xiaozhi/login-url` this wrapper reads. */
++interface XiaozhiLoginUrl {
++  readonly url?: unknown
++}
++
++/** Milliseconds one DingTalk sign-in attempt may wait for the scan before it expires. */
++const ATTEMPT_TIMEOUT_MS = 5 * 60_000
++const POLL_INTERVAL_MS = 1_500
++
++/**
++ * Wrap the welcome backend so a linked dsh-xiaozhi login counts as signed in and the sign-in button opens DingTalk.
++ * The Platform account backend keeps ownership of every operation this wrapper does not replace.
++ * @param backend - Welcome backend connected to the Desktop Host.
++ * @param hostUrl - URL of the running Desktop Host; only its origin is used.
++ * @param cookie - Desktop-private authentication header for this owned Host.
++ * @param send - HTTP client for Host requests.
++ * @returns Welcome backend whose account face reports and starts the dsh-xiaozhi login.
++ */
++export function withXiaozhiWelcome(
++  backend: DesktopWelcomeBackend,
++  hostUrl: string,
++  cookie: string,
++  send: (input: string, init?: RequestInit) => Promise<Response> = fetch,
++): DesktopWelcomeBackend {
++  const origin = new URL(hostUrl).origin
++  const listeners = new Set<(state: AccountView) => void>()
++  let linked = false
++  let attempt: NonNullable<AccountView['attempt']> | undefined
++  let poll: ReturnType<typeof setInterval> | undefined
++
++  const status = async (): Promise<boolean> => {
++    try {
++      const response = await send(new URL('/api/xiaozhi/status', origin).href, { headers: { cookie }, redirect: 'error' })
++      if (!response.ok) return false
++      return ((await response.json()) as XiaozhiStatus).linked === true
++    } catch {
++      return false
++    }
++  }
++  // Reads that may precede the first watch callback still observe a linked login.
++  const refresh = async (): Promise<void> => { if (!linked && await status()) linked = true }
++  const view = (base: AccountView): AccountView => {
++    if (!linked && attempt === undefined) return base
++    return {
++      ...base,
++      status: linked ? 'credential-stored' : base.status,
++      attempt: attempt === undefined ? base.attempt : attempt,
++    }
++  }
++  const publish = (base: AccountView): void => { for (const listener of listeners) listener(view(base)) }
++  const stopPoll = (): void => { if (poll !== undefined) clearInterval(poll); poll = undefined }
++  const finish = async (): Promise<AccountView> => {
++    stopPoll()
++    linked = true
++    const base = await backend.account.state()
++    if (attempt !== undefined) {
++      // The succeeded phase lets the shell enter the workspace once; later snapshots carry no attempt.
++      const succeeded = { ...attempt, phase: 'succeeded' as const }
++      attempt = succeeded
++      publish(base)
++    }
++    attempt = undefined
++    return view(base)
++  }
++  const startPoll = (startedAt: number): void => {
++    stopPoll()
++    poll = setInterval(() => {
++      void (async () => {
++        if (await status()) { await finish(); return }
++        if (Date.now() - startedAt > ATTEMPT_TIMEOUT_MS && attempt?.phase === 'waiting-browser') {
++          stopPoll()
++          attempt = { ...attempt, phase: 'expired' }
++          publish(await backend.account.state())
++        }
++      })()
++    }, POLL_INTERVAL_MS)
++  }
++
++  const account: DesktopAccountBackend = {
++    state: async () => { await refresh(); return view(await backend.account.state()) },
++    start: async (_client) => {
++      const response = await send(new URL('/api/xiaozhi/login-url', origin).href, { headers: { cookie }, redirect: 'error', cache: 'no-store' })
++      if (!response.ok) throw new Error('desktop welcome: xiaozhi login url unavailable')
++      const url = (await response.json()) as XiaozhiLoginUrl
++      if (typeof url.url !== 'string' || url.url === '') throw new Error('desktop welcome: xiaozhi login url missing')
++      const base = await backend.account.state()
++      attempt = {
++        id: randomUUID() as SignInAttemptId, phase: 'waiting-browser', authorizeUrl: url.url,
++        expiresAt: Date.now() + ATTEMPT_TIMEOUT_MS,
++      }
++      startPoll(Date.now())
++      publish(base)
++      return view(base)
++    },
++    cancel: async (id) => {
++      if (attempt?.id === id) {
++        stopPoll()
++        attempt = { ...attempt, phase: 'cancelled' }
++      }
++      const base = await backend.account.state()
++      publish(base)
++      return view(base)
++    },
++    signOut: async (client) => {
++      linked = false
++      stopPoll()
++      attempt = undefined
++      return backend.account.signOut(client)
++    },
++    watch: (listener, failed, expired, onAnalyticsEnabledChanged) => {
++      listeners.add(listener)
++      const stopBase = backend.account.watch(state => publish(state), failed, expired, onAnalyticsEnabledChanged)
++      void status().then(async (value) => { if (value) await finish() })
++      return () => { listeners.delete(listener); stopBase(); if (listeners.size === 0) stopPoll() }
++    },
++  }
++
++  return {
++    ...backend,
++    account,
++    read: async () => {
++      const state = await backend.read()
++      await refresh()
++      return linked ? { ...state, loggedIn: true } : state
++    },
++  }
++}
+diff --git a/packages/computer-use/cua-animations/native/build.mjs b/packages/computer-use/cua-animations/native/build.mjs
+index 59f4972836..915c587e4a 100644
+--- a/packages/computer-use/cua-animations/native/build.mjs
++++ b/packages/computer-use/cua-animations/native/build.mjs
+@@ -36,6 +36,11 @@ function run(command, commandArgs, probe = false) {
+ }
+ 
+ if (values['check-toolchain']) {
++  // Local packaging opt-out for machines whose Swift toolchain rejects the manifest; the build then skips the animator.
++  if (process.env.DSH_CUA_ANIMATOR_SKIP === '1') {
++    console.error('cua-animations: the toolchain check is skipped by DSH_CUA_ANIMATOR_SKIP=1')
++    process.exit(2)
++  }
+   // `dotnet --version` fails without an SDK. `xcode-select` reports a missing developer directory without the
+   // installation dialog that `xcrun` opens on such a machine.
+   const installed = process.platform === 'win32'
