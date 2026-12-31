@@ -1,0 +1,22 @@
+diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
+--- a/apps/desktop/scripts/electron-builder-config.mjs
++++ b/apps/desktop/scripts/electron-builder-config.mjs
+@@ -119,7 +119,8 @@ export function createElectronBuilderConfig(
+     extraMetadata: {
+       dshDesktopAppId: appId,
+       dshDesktopUpdateChannel: update?.channel ?? resolveDesktopUpdateChannel(env),
++      ...(env.DSH_QIYU_INTERNAL_UNSIGNED === '1' ? { homepage: 'https://aiapfile.faw.cn' } : {}),
+       ...(policy === undefined ? {} : { dshMandatoryUpdatePolicy: policy }),
+       ...buildVersion === productVersion ? {} : { version: buildVersion },
+       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
+     },
+@@ -268,8 +269,9 @@ export function createElectronBuilderConfig(
+     linux: {
+       syncDesktopName: true,
+       executableName: 'deepseek-harness',
+       executableArgs: [],
+       icon: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)),
+       category: 'Development',
++      ...(env.DSH_QIYU_INTERNAL_UNSIGNED === '1' ? { maintainer: 'Qiyu Xiaozhi' } : {}),
+       target: env.DSH_QIYU_INTERNAL_UNSIGNED === '1' ? ['deb'] : ['AppImage'],
+     },
