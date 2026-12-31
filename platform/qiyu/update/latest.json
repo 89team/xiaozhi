@@ -1,0 +1,9 @@
+{
+  "version": "0.1.4",
+  "downloadUrls": {
+    "win-x64": "https://aiapfile.faw.cn/public.php/dav/files/yzrHNGHZG9saniJ/qiyu-xiaozhi-work_windows-x64.zip",
+    "macos-arm64": "https://aiapfile.faw.cn/public.php/dav/files/yzrHNGHZG9saniJ/qiyu-xiaozhi-work_macos-arm64.dmg",
+    "linux-amd64": "https://aiapfile.faw.cn/public.php/dav/files/yzrHNGHZG9saniJ/qiyu-xiaozhi-work_linux-amd64.deb",
+    "linux-arm64": "https://aiapfile.faw.cn/public.php/dav/files/yzrHNGHZG9saniJ/qiyu-xiaozhi-work_linux-arm64.deb"
+  }
+}

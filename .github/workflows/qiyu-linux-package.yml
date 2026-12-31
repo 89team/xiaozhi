@@ -54,7 +54,9 @@ jobs:
             libx11-xcb1 libxcomposite1 libxdamage1 libxkbcommon0 libxrandr2 libxshmfence1 libxss1
 
       - name: 设置 Git 行尾规则
-        run: git config --global core.autocrlf false
+        run: |
+          git config --global core.autocrlf false
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: 检出打包源码
         uses: actions/checkout@v7.0.1

@@ -38,7 +38,7 @@
 
 Linux 任务使用对应架构的 Ubuntu 22.04 GitHub 托管 runner，并在 Ubuntu 20.04 容器中打包，将 glibc 构建基线保持在 2.31，与已反馈的麒麟 V10 SP1 设备一致。仍需在联想和华为设备上实际安装并启动，才能确认兼容。workflow 不会把安装包发布到 Nextcloud。
 
-`update/latest.json` 是后续 Qiyu 更新检查使用的清单。Nextcloud 中的 `latest` 目录分享链接和安装包文件名保持固定，每次发布时覆盖这些安装包，并且只修改 JSON 里的 `version`。旧安装包归档到 `0.1.3` 这样的版本目录。清单地址为 `https://aiapfile.faw.cn/public.php/dav/files/yzrHNGHZG9saniJ/latest.json`。当前客户端还不会读取此清单；现有更新菜单仍使用 DSH 更新配置。
+`update/latest.json` 只记录当前 Qiyu 版本和各平台固定的安装包链接。Nextcloud 中的 `latest` 目录分享链接和安装包文件名保持固定，每次发布时覆盖这些安装包，并且只修改 JSON 里的 `version`。旧安装包归档到 `0.1.3` 这样的版本目录。清单地址为 `https://aiapfile.faw.cn/public.php/dav/files/yzrHNGHZG9saniJ/latest.json`。当前客户端还不会读取此清单；应用里的 DSH 版本与 Qiyu 包版本不同，后续 Qiyu 检查需要比较构建时写入应用包的 Qiyu 版本。
 
 ## 更换 logo
 

@@ -38,7 +38,7 @@ Commit and push `.github/workflows/qiyu-linux-package.yml` and `platform/qiyu/` 
 
 The Linux jobs use native Ubuntu 22.04 GitHub-hosted runners and package inside Ubuntu 20.04 containers. This keeps the build glibc baseline at 2.31, matching the reported Kylin V10 SP1 devices. Confirm installation and launch on both Lenovo and Huawei devices before treating the packages as validated for those machines. The workflow does not publish packages to Nextcloud.
 
-`update/latest.json` is the manifest for a future Qiyu update check. Keep the `latest` Nextcloud folder share and installer filenames fixed, overwrite those installer files for each release, and update only `version` in this JSON. Archive previous installers in version-named folders such as `0.1.3`. The manifest URL is `https://aiapfile.faw.cn/public.php/dav/files/yzrHNGHZG9saniJ/latest.json`. The current app does not read this manifest yet; the existing update menu still follows DSH update configuration.
+`update/latest.json` contains the current Qiyu version and fixed per-platform installer URLs. Keep the `latest` Nextcloud folder share and installer filenames fixed, overwrite those installer files for each release, and update only `version` in this JSON. Archive previous installers in version-named folders such as `0.1.3`. The manifest URL is `https://aiapfile.faw.cn/public.php/dav/files/yzrHNGHZG9saniJ/latest.json`. The current app does not read this manifest yet. Its DSH version is separate from the Qiyu package version, so a future Qiyu check must compare the manifest against the Qiyu version embedded by the build.
 
 ## Replace the logo
 
