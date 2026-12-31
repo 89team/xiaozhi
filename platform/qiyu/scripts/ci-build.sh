@@ -97,6 +97,9 @@ node "$HERE/precache-primary-runtime.mjs" \
 info "按 pnpm-lock.yaml 安装锁定依赖..."
 pnpm install --frozen-lockfile 2>&1 | tail -3
 
+info "生成 Qiyu 安装器与卸载器品牌图..."
+pnpm --filter @deepseek-ai/dsh-desktop exec node "$HERE/make-installer-assets.mjs" "$ROOT/apps/desktop/.desktop-build/targets/$TARGET"
+
 # ---------------------------------------------------------------------------
 # 5. 官方打包脚本（unsigned：ad-hoc 签名 / 无更新源）
 # ---------------------------------------------------------------------------

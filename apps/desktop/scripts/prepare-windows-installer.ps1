@@ -1,8 +1,9 @@
 ﻿<# Compile the x86 DWM helper and raster assets embedded in the NSIS installer. #>
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$OutputDirectory, [switch]$TestProgress, [switch]$CompileProgressOnly)
+param([Parameter(Mandatory)][string]$OutputDirectory, [string]$BrandAssetDirectory, [switch]$TestProgress, [switch]$CompileProgressOnly)
 $ErrorActionPreference = 'Stop'
 $installerRoot = Join-Path $PSScriptRoot '../installer'
+$brandAssetRoot = if ([string]::IsNullOrWhiteSpace($BrandAssetDirectory)) { Join-Path $installerRoot 'assets' } else { [IO.Path]::GetFullPath($BrandAssetDirectory) }
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Force $output | Out-Null
 $source = Join-Path $installerRoot 'window-frame.cpp'
@@ -68,7 +69,7 @@ if ($TestProgress -or $CompileProgressOnly) {
 }
 Add-Type -AssemblyName System.Drawing
 foreach ($asset in @('brand', 'brand-2x', 'brand-dark', 'brand-dark-2x', 'uninstaller-sidebar')) {
-    $image = [Drawing.Image]::FromFile((Join-Path $installerRoot "assets/$asset.png"))
+    $image = [Drawing.Image]::FromFile((Join-Path $brandAssetRoot "$asset.png"))
     try {
         $bitmap = [Drawing.Bitmap]::new($image.Width, $image.Height, [Drawing.Imaging.PixelFormat]::Format24bppRgb)
         try {

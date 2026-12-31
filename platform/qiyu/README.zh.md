@@ -9,6 +9,7 @@
 | `../../.github/workflows/qiyu-package.yml` | Windows 云端打包入口：Actions → “旗驭小智 · Windows 云端打包” → Run workflow |
 | `scripts/ci-build.sh` | 构建步骤：应用补丁、设置品牌、内置插件、预缓存运行时、运行桌面打包脚本、重命名安装包并生成 SHA256 文件 |
 | `scripts/apply-qiyu-branding.sh` | 设置产品名和界面文案，替换 Windows/Linux 与 macOS 图标、Windows 托盘图标和欢迎页图片，并将欢迎页登录按钮改为钉钉登录 |
+| `scripts/make-installer-assets.mjs` | 根据已提交的 Qiyu 应用图标，生成安装器横幅和卸载器侧栏图片 |
 | `scripts/precache-primary-runtime.mjs` | 下载 Python 运行时并按 `lock.json` 校验 |
 | `scripts/make-tray-ico.sh` | 在 macOS 上从 `assets/icon-qiyu.png` 重新生成 `assets/tray-qiyu.ico` |
 | `patches/local-patches.patch` | 加入预装插件逻辑和钉钉欢迎页流程，跳过 Swift 动画组件，在无更新源时保持更新检查空闲，并在内部 Windows 安装包中省略 DSH 更新策略元数据 |
@@ -24,7 +25,7 @@
 
 已关闭 DSH CI、发布和真实 API E2E workflow 对 push、pull request 和定时事件的自动响应。Windows 安装包请运行 Qiyu workflow。
 
-运行结束后打开该次 run，从 **Artifacts** 下载 `qiyu-windows-x64-<运行编号>`。产物包含 `.exe` 安装包和 `SHA256-win-x64.txt`。由于安装包未签名，Windows 可能显示 SmartScreen 提示。
+运行结束后打开该次 run，从 **Artifacts** 下载 `qiyu-xiaozhi-work_windows-x64`。产物包含 `.exe` 安装包和 `SHA256-win-x64.txt`。由于安装包未签名，Windows 可能显示 SmartScreen 提示。
 
 安装包文件名使用 Qiyu 版本号；应用“关于”面板显示源码版本。应用 ID 为 `cn.faw.qiyu.xiaozhi.work`。
 
@@ -32,7 +33,7 @@
 
 ## 更换 logo
 
-替换 `assets/icon-qiyu.png`（1024 × 1024，Windows/Linux 源图）和 `assets/icon-qiyu.icns`（macOS），然后重新生成 `assets/tray-qiyu.ico` 并提交三个图标文件。workflow 会在 GitHub 上使用已提交的资源，不会在本机打包。
+替换 `assets/icon-qiyu.png`（1024 × 1024，Windows/Linux 源图）和 `assets/icon-qiyu.icns`（macOS），然后重新生成 `assets/tray-qiyu.ico` 并提交三个图标文件。workflow 还会根据 `icon-qiyu.png` 生成 Windows 安装器横幅和卸载器侧栏图片，因此这两个页面也会使用同一套 Qiyu 标志和字标。workflow 会在 GitHub 上使用已提交的资源，不会在本机打包。
 
 ## 更新预装的 dsh-xiaozhi 插件
 

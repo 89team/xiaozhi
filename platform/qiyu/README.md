@@ -9,6 +9,7 @@ All Qiyu Xiaozhi branding, DingTalk sign-in, and the preinstalled `dsh-xiaozhi` 
 | `../../.github/workflows/qiyu-package.yml` | Windows cloud build entry point: Actions → “旗驭小智 · Windows 云端打包” → Run workflow |
 | `scripts/ci-build.sh` | Build steps: apply patches, brand the app, bundle the plugin, precache the runtime, run the Desktop packager, and rename the installer with a SHA256 file |
 | `scripts/apply-qiyu-branding.sh` | Set the product name and UI copy, replace Windows/Linux and macOS icons, replace the Windows tray icon and welcome artwork, and change the welcome sign-in label to DingTalk |
+| `scripts/make-installer-assets.mjs` | Generate the Qiyu installer banners and uninstaller sidebar from the committed Qiyu app icon |
 | `scripts/precache-primary-runtime.mjs` | Download the Python runtime and verify it against `lock.json` |
 | `scripts/make-tray-ico.sh` | Regenerate `assets/tray-qiyu.ico` from `assets/icon-qiyu.png` on macOS |
 | `patches/local-patches.patch` | Add the preinstalled-plugin logic and DingTalk welcome flow, skip the Swift animation component, keep update checks idle without an update source, and omit DSH update-policy metadata from the internal Windows package |
@@ -24,7 +25,7 @@ The build runs only on a GitHub-hosted Windows runner. Do not start **Package De
 
 Automatic DSH CI, release, and real-API E2E runs are disabled for push, pull-request, and scheduled events. Use the Qiyu workflow for the Windows package.
 
-When the run finishes, open the run and download `qiyu-windows-x64-<run number>` from **Artifacts**. The artifact contains the `.exe` installer and `SHA256-win-x64.txt`. Windows may show a SmartScreen warning because the installer is unsigned.
+When the run finishes, open the run and download `qiyu-xiaozhi-work_windows-x64` from **Artifacts**. The artifact contains the `.exe` installer and `SHA256-win-x64.txt`. Windows may show a SmartScreen warning because the installer is unsigned.
 
 The installer filename uses the Qiyu version. The app’s About panel shows the source version. Its app ID is `cn.faw.qiyu.xiaozhi.work`.
 
@@ -32,7 +33,7 @@ This internal unsigned package has no update feed or mandatory-update policy. Th
 
 ## Replace the logo
 
-Replace `assets/icon-qiyu.png` (1024 × 1024, Windows/Linux source) and `assets/icon-qiyu.icns` (macOS), then regenerate `assets/tray-qiyu.ico` and commit all three icon files. The workflow uses the committed assets on GitHub; it does not build the installer locally.
+Replace `assets/icon-qiyu.png` (1024 × 1024, Windows/Linux source) and `assets/icon-qiyu.icns` (macOS), then regenerate `assets/tray-qiyu.ico` and commit all three icon files. The workflow also builds the Windows installer banners and uninstaller sidebar from `icon-qiyu.png`, so those pages use the same Qiyu mark and wordmark. The workflow uses the committed assets on GitHub; it does not build the installer locally.
 
 ## Update the preinstalled dsh-xiaozhi plugin
 
