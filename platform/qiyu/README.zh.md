@@ -2,11 +2,12 @@
 
 [English](README.md) | 中文
 
-旗驭小智的品牌、钉钉登录和预装的 `dsh-xiaozhi` 插件都放在本目录和一个 workflow 中。workflow 在 GitHub 托管的 Windows runner 上构建，并在 runner 的检出目录中应用补丁和品牌脚本，不会修改已提交的源码文件。
+旗驭小智的品牌、钉钉登录和预装的 `dsh-xiaozhi` 插件都放在本目录和 Qiyu workflows 中。Windows 使用 GitHub 托管的 Windows runner；Linux 在原生 GitHub 托管 runner 上同时构建 amd64 和 arm64 `.deb` 包。workflows 会在 runner 的检出目录中应用补丁和品牌脚本，不会修改已提交的源码文件。
 
 | 文件 | 用途 |
 | --- | --- |
 | `../../.github/workflows/qiyu-package.yml` | Windows 云端打包入口：Actions → “旗驭小智 · Windows 云端打包” → Run workflow |
+| `../../.github/workflows/qiyu-linux-package.yml` | Linux 云端打包入口：Actions → “旗驭小智 · Linux 云端打包” → Run workflow；并行构建 amd64 和 arm64 `.deb` 包 |
 | `scripts/ci-build.sh` | 构建步骤：应用补丁、设置品牌、内置插件、预缓存运行时、运行桌面打包脚本、重命名安装包并生成 SHA256 文件 |
 | `scripts/apply-qiyu-branding.sh` | 设置产品名和界面文案，替换 Windows/Linux 与 macOS 图标、Windows 托盘图标和欢迎页图片，并将欢迎页登录按钮改为钉钉登录 |
 | `scripts/make-installer-assets.mjs` | 根据已提交的 Qiyu 应用图标，生成安装器横幅和卸载器侧栏图片 |
@@ -30,6 +31,12 @@
 安装包文件名使用 Qiyu 版本号；应用“关于”面板显示源码版本。应用 ID 为 `cn.faw.qiyu.xiaozhi.work`。
 
 这是供内部使用的未签名安装包，不配置更新源或强制更新策略。Qiyu 构建会设置自己的应用 ID，并跳过 DSH Windows 策略文件，因此 GitHub 托管 runner 不需要被忽略的 `apps/desktop/.env.windows` 文件，也不需要内网服务地址。DSH 自身的 Windows 打包仍使用原有策略配置。
+
+## 在 GitHub 云端打包 Linux 版本
+
+将 `.github/workflows/qiyu-linux-package.yml` 和 `platform/qiyu/` 提交并推送到仓库默认分支。在 **Actions** 中选择 **旗驭小智 · Linux 云端打包**，点击 **Run workflow**，选择源码分支并填写 Qiyu 安装包版本号。一次运行会同时启动原生 amd64 和 arm64 两个任务，生成适用于麒麟桌面版的 `.deb` 安装包。分别下载 `qiyu-xiaozhi-work_linux-amd64` 和 `qiyu-xiaozhi-work_linux-arm64`；每个 artifact 都包含 `.deb` 安装包及 SHA256 文件。
+
+Linux 任务使用对应架构的 Ubuntu 22.04 GitHub 托管 runner，并在 Ubuntu 20.04 容器中打包，将 glibc 构建基线保持在 2.31，与已反馈的麒麟 V10 SP1 设备一致。仍需在联想和华为设备上实际安装并启动，才能确认兼容。workflow 不会发布更新源，也不会访问内网服务。
 
 ## 更换 logo
 

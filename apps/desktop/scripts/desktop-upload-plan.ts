@@ -154,6 +154,7 @@ export async function createDesktopUploadPlan(
   targetName: DesktopPackageTargetName,
   options: DesktopUploadPlanOptions = {},
 ): Promise<DesktopUploadPlan> {
+  if (targetName === 'linux-arm64') throw new Error('desktop upload: Linux arm64 is an internal package target')
   const target = desktopTargetPlatform(targetName)
   const update = resolveDesktopUploadConfig(options.environment ?? process.env, target.platform, target.arch)
   const release = await validateDesktopUploadFiles(targetName, options)
@@ -167,6 +168,7 @@ export async function createDesktopUploadPlan(
  * @returns Verified artifacts and build identity.
  */
 export async function validateDesktopUploadFiles(targetName: DesktopPackageTargetName, options: DesktopUploadPlanOptions) {
+  if (targetName === 'linux-arm64') throw new Error('desktop upload: Linux arm64 is an internal package target')
   const target = desktopTargetPlatform(targetName)
   const environment = options.environment ?? process.env
   const repositoryRoot = options.repositoryRoot ?? REPOSITORY_ROOT

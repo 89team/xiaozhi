@@ -2,11 +2,12 @@
 
 English | [中文](README.zh.md)
 
-All Qiyu Xiaozhi branding, DingTalk sign-in, and the preinstalled `dsh-xiaozhi` plugin are kept in this directory and one workflow. The workflow builds on a GitHub-hosted Windows runner. It applies the patches and branding scripts in the runner checkout, so the build does not modify committed source files.
+All Qiyu Xiaozhi branding, DingTalk sign-in, and the preinstalled `dsh-xiaozhi` plugin are kept in this directory and the Qiyu workflows. Windows uses a GitHub-hosted Windows runner. Linux builds amd64 and arm64 `.deb` packages together on native GitHub-hosted runners. The workflows apply patches and branding scripts in the runner checkout, so builds do not modify committed source files.
 
 | File | Purpose |
 | --- | --- |
 | `../../.github/workflows/qiyu-package.yml` | Windows cloud build entry point: Actions → “旗驭小智 · Windows 云端打包” → Run workflow |
+| `../../.github/workflows/qiyu-linux-package.yml` | Linux cloud build entry point: Actions → “旗驭小智 · Linux 云端打包” → Run workflow; builds amd64 and arm64 `.deb` packages in parallel |
 | `scripts/ci-build.sh` | Build steps: apply patches, brand the app, bundle the plugin, precache the runtime, run the Desktop packager, and rename the installer with a SHA256 file |
 | `scripts/apply-qiyu-branding.sh` | Set the product name and UI copy, replace Windows/Linux and macOS icons, replace the Windows tray icon and welcome artwork, and change the welcome sign-in label to DingTalk |
 | `scripts/make-installer-assets.mjs` | Generate the Qiyu installer banners and uninstaller sidebar from the committed Qiyu app icon |
@@ -30,6 +31,12 @@ When the run finishes, open the run and download `qiyu-xiaozhi-work_windows-x64`
 The installer filename uses the Qiyu version. The app’s About panel shows the source version. Its app ID is `cn.faw.qiyu.xiaozhi.work`.
 
 This internal unsigned package has no update feed or mandatory-update policy. The Qiyu build sets its app ID and skips the DSH Windows policy file, so GitHub-hosted runners do not need the ignored `apps/desktop/.env.windows` file or intranet-only service URLs. Standard DSH Windows packaging still uses its normal policy configuration.
+
+## Build Linux packages on GitHub
+
+Commit and push `.github/workflows/qiyu-linux-package.yml` and `platform/qiyu/` to the repository's default branch. In **Actions**, select **旗驭小智 · Linux 云端打包**, click **Run workflow**, choose the source branch, and enter the Qiyu package version. One run starts native amd64 and arm64 jobs together and produces `.deb` packages for Kylin Desktop. Download `qiyu-xiaozhi-work_linux-amd64` and `qiyu-xiaozhi-work_linux-arm64`; each artifact includes its `.deb` installer and SHA256 file.
+
+The Linux jobs use native Ubuntu 22.04 GitHub-hosted runners and package inside Ubuntu 20.04 containers. This keeps the build glibc baseline at 2.31, matching the reported Kylin V10 SP1 devices. Confirm installation and launch on both Lenovo and Huawei devices before treating the packages as validated for those machines. The workflow does not publish an update feed or access intranet services.
 
 ## Replace the logo
 

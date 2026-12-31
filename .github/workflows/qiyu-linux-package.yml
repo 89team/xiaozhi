@@ -1,0 +1,93 @@
+name: 旗驭小智 · Linux 云端打包
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Qiyu 安装包版本号（例如 0.1.4）'
+        required: true
+        default: '0.1.4'
+      ref:
+        description: '源码分支或 tag；留空使用页面上选中的分支'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  package:
+    name: Qiyu Linux ${{ matrix.suffix }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x64
+            suffix: amd64
+            runner: ubuntu-22.04
+          - target: linux-arm64
+            suffix: arm64
+            runner: ubuntu-22.04-arm
+    concurrency:
+      group: qiyu-linux-${{ matrix.suffix }}-${{ inputs.ref || github.ref }}
+      cancel-in-progress: false
+    runs-on: ${{ matrix.runner }}
+    container: ubuntu:20.04
+    timeout-minutes: 150
+    env:
+      TARGET: ${{ matrix.target }}
+      VERSION: ${{ inputs.version }}
+      DSH_GITHUB_MIRROR: ''
+      DSH_PYPI_MIRROR: 'https://files.pythonhosted.org/'
+    steps:
+      - name: 安装构建与 Electron 运行依赖
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential ca-certificates curl dpkg-dev fakeroot git python3 tar xz-utils xvfb \
+            libasound2 libatk-bridge2.0-0 libatspi2.0-0 libcairo2 libcups2 libdbus-1-3 \
+            libdrm2 libgbm1 libgtk-3-0 libnss3 libpango-1.0-0 libsecret-1-0 \
+            libx11-xcb1 libxcomposite1 libxdamage1 libxkbcommon0 libxrandr2 libxshmfence1 libxss1
+
+      - name: 设置 Git 行尾规则
+        run: git config --global core.autocrlf false
+
+      - name: 检出打包源码
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v7.0.0
+        with:
+          node-version: '^24.22.3'
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v5.0.0
+        with:
+          version: 11.28.5
+          run_install: false
+
+      - name: 在 GitHub Linux runner 构建 Qiyu 安装包
+        run: bash platform/qiyu/scripts/ci-build.sh
+
+      - name: 核对产物
+        run: |
+          ls -la platform/qiyu/output
+          cat "platform/qiyu/output/SHA256-${{ matrix.suffix }}.txt"
+
+      - name: 上传 Qiyu 安装包
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: qiyu-xiaozhi-work_linux-${{ matrix.suffix }}
+          overwrite: true
+          path: |
+            platform/qiyu/output/*.deb
+            platform/qiyu/output/SHA256-${{ matrix.suffix }}.txt
+          if-no-files-found: error
+          retention-days: 14

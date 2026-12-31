@@ -3,11 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write platform/qiyu/README.md
 /qiyu-xiaozhi-build-on-github-actions:
-  en: 104d6e5e5679e296
-  zh: 85a538f98fdef3ae
+  en: 22deb8c8e8e061bd
+  zh: f5411b172ed4f829
 /qiyu-xiaozhi-build-on-github-actions/build-the-windows-package-on-github:
   en: 15d46c0adfb2c79c
   zh: ba95aad8721d0fb1
+/qiyu-xiaozhi-build-on-github-actions/build-linux-packages-on-github:
+  en: f43f8f4a2ab3a333
+  zh: cd450fc023c9ca42
 /qiyu-xiaozhi-build-on-github-actions/replace-the-logo:
   en: 6686ea9ca9fc3ee7
   zh: 5d5487bdb30c747f

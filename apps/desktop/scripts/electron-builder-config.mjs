@@ -77,7 +77,7 @@ export function createElectronBuilderConfig(
   let dshDestination
   let windowsCode = []
   const receiverBase = `lib/native/${resolvedPlatform}-${resolvedArch}/frame-forwarding`
-  const unpack = [`${receiverBase}.json`, '**/*.{node,dylib,dll,so,exe}', '**/*.so.*', '**/spawn-helper', '**/@deepseek-ai/node-addon-system-linux-x64/bin/landlock-run', '**/@vscode/ripgrep-*/bin/rg',
+  const unpack = [`${receiverBase}.json`, '**/*.{node,dylib,dll,so,exe}', '**/*.so.*', '**/spawn-helper', `**/@deepseek-ai/node-addon-system-linux-${resolvedArch}/bin/landlock-run`, '**/@vscode/ripgrep-*/bin/rg',
     `**/node_modules/@deepseek-ai/libreoffice-kit-${resolvedPlatform}-${resolvedArch}/**/*`,
     // LaunchServices needs the complete Computer Use application on disk for the selected architecture.
     '**/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/**/*',
@@ -264,14 +264,14 @@ export function createElectronBuilderConfig(
       target: ['nsis'],
     },
     // The static AppImage runtime avoids libfuse2. Recheck first launch as a regular user after upgrades.
-    ...(resolvedPlatform === 'linux' ? { toolsets: { appimage: '1.0.3' } } : {}),
+    ...(resolvedPlatform === 'linux' && env.DSH_QIYU_INTERNAL_UNSIGNED !== '1' ? { toolsets: { appimage: '1.0.3' } } : {}),
     linux: {
       syncDesktopName: true,
       executableName: 'deepseek-harness',
       executableArgs: [],
       icon: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)),
       category: 'Development',
-      target: ['AppImage'],
+      target: env.DSH_QIYU_INTERNAL_UNSIGNED === '1' ? ['deb'] : ['AppImage'],
     },
     nsis: {
       uninstallDisplayName: '${productName}',
