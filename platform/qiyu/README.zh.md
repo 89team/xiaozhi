@@ -50,7 +50,7 @@ Linux 任务使用对应架构的 Ubuntu 22.04 GitHub 托管 runner，并在 Ubu
 
 ## 更新预装的 dsh-xiaozhi 插件
 
-当前提交的 tarball 内含 `dsh-xiaozhi@0.3.0`。应用首次启动时会离线安装插件到用户配置档。后续安装包含更新版插件的新 Qiyu 包后，下次启动会离线升级较旧的插件；已安装版本相同或更新时会保留现状。替换 tarball 时，配置档记录的文件名必须保持不变：
+每次准备打包 Qiyu 前，都要查询内网 registry 中最新的 `dsh-xiaozhi` 版本，并与仓库 tarball 比较。当前提交的 tarball 内含 `dsh-xiaozhi@0.3.0`。插件单独发布新版时不必立即重打 Qiyu 包；现有安装可以通过 DSH 在线更新插件。下一次计划中的 Qiyu 打包必须内置 registry 最新版本。应用启动时，较新的内置 tarball 会离线升级旧版插件；已安装版本相同或更新时会保留现状。替换 tarball 时，配置档记录的文件名必须保持不变：
 
 ```bash
 npm pack dsh-xiaozhi@<version> --registry https://inside-verdaccio.yqcx.faw.cn

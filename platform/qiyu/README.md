@@ -50,7 +50,7 @@ Replace `assets/icon-qiyu.png` (1024 × 1024, Windows and Linux source) and `ass
 
 ## Update the preinstalled dsh-xiaozhi plugin
 
-The committed tarball currently contains `dsh-xiaozhi@0.3.0`. On first app launch, the plugin is installed offline into the user profile. When a newer Qiyu app package contains a newer plugin tarball, the next app launch upgrades an older installed plugin offline. An installed plugin at the same or a newer version is kept. The profile records the tarball path, so keep its filename unchanged when replacing it:
+Before each planned Qiyu package build, check the internal registry for the latest `dsh-xiaozhi` version and compare it with the committed tarball. It currently contains `dsh-xiaozhi@0.3.0`. A plugin-only release does not require an immediate Qiyu rebuild; existing installations can update the plugin through DSH online updates. The next Qiyu build must bundle the registry's latest version. On app launch, a newer bundled tarball upgrades an older installed plugin offline, while an installed plugin at the same or a newer version is kept. The profile records the tarball path, so keep its filename unchanged when replacing it:
 
 ```bash
 npm pack dsh-xiaozhi@<version> --registry https://inside-verdaccio.yqcx.faw.cn
