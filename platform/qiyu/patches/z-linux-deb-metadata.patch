@@ -10,16 +10,16 @@ diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scr
        ...buildVersion === productVersion ? {} : { version: buildVersion },
        ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
      },
-@@ -268,8 +269,12 @@ export function createElectronBuilderConfig(
+@@ -266,10 +266,12 @@ export function createElectronBuilderConfig(
+     // The static AppImage runtime avoids libfuse2. Recheck first launch as a regular user after upgrades.
+     ...(resolvedPlatform === 'linux' && env.DSH_QIYU_INTERNAL_UNSIGNED !== '1' ? { toolsets: { appimage: '1.0.3' } } : {}),
++    ...(env.DSH_QIYU_INTERNAL_UNSIGNED === '1' ? { deb: { packageName: 'qiyu-xiaozhi-work' } } : {}),
      linux: {
        syncDesktopName: true,
        executableName: 'deepseek-harness',
        executableArgs: [],
        icon: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)),
        category: 'Development',
-+      ...(env.DSH_QIYU_INTERNAL_UNSIGNED === '1' ? {
-+        packageName: 'qiyu-xiaozhi-work',
-+        maintainer: 'Qiyu Xiaozhi',
-+      } : {}),
++      ...(env.DSH_QIYU_INTERNAL_UNSIGNED === '1' ? { maintainer: 'Qiyu Xiaozhi' } : {}),
        target: env.DSH_QIYU_INTERNAL_UNSIGNED === '1' ? ['deb'] : ['AppImage'],
      },
