@@ -14,7 +14,7 @@ All Qiyu Xiaozhi branding, DingTalk sign-in, and the preinstalled `dsh-xiaozhi` 
 | `scripts/precache-primary-runtime.mjs` | Download the Python runtime and verify it against `lock.json` |
 | `scripts/make-tray-ico.sh` | Regenerate `assets/tray-qiyu.ico` from `assets/icon-qiyu.png` on macOS |
 | `patches/local-patches.patch` | Add the preinstalled-plugin logic and DingTalk welcome flow, skip the Swift animation component, keep update checks idle without an update source, and omit DSH update-policy metadata from the internal Windows package |
-| `patches/z-linux-deb-metadata.patch` | Supply Qiyu-only Linux package homepage and maintainer metadata required for `.deb` generation |
+| `patches/z-linux-deb-metadata.patch` | Supply Qiyu-only Linux `.deb` package name, homepage, and maintainer metadata |
 | `patches/z-linux-arm64-unpacked-path.patch` | Locate the architecture-specific Linux ARM64 unpacked app during the packaged runtime smoke check |
 | `assets/` | Brand icons (`icon-qiyu.icns`, `icon-qiyu.png`, `tray-qiyu.ico`), welcome artwork, and the `dsh-xiaozhi.tgz` plugin package |
 
