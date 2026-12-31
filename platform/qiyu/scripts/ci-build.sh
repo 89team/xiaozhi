@@ -97,6 +97,11 @@ node "$HERE/precache-primary-runtime.mjs" \
 info "按 pnpm-lock.yaml 安装锁定依赖..."
 pnpm install --frozen-lockfile 2>&1 | tail -3
 
+if [[ "$TARGET" == linux-* ]]; then
+  info "生成 Linux 开始菜单多尺寸图标..."
+  pnpm --filter @deepseek-ai/dsh-desktop exec node "$HERE/make-linux-icons.mjs" "$TARGET"
+fi
+
 info "生成 Qiyu 安装器与卸载器品牌图..."
 if [[ "$TARGET" == win-* ]]; then
   pnpm --filter @deepseek-ai/dsh-desktop exec node "$HERE/make-installer-assets.mjs" "$ROOT/apps/desktop/.desktop-build/targets/$TARGET"

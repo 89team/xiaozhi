@@ -3,20 +3,20 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write platform/qiyu/README.md
 /qiyu-xiaozhi-build-on-github-actions:
-  en: 9af659862134c3e2
-  zh: 61e9e06b4df4660e
+  en: 7c09779c3ef710a8
+  zh: ba401c2e8c2d84a1
 /qiyu-xiaozhi-build-on-github-actions/build-the-windows-package-on-github:
   en: a9d417c427cd96f2
   zh: b66c474fc3cd60d8
 /qiyu-xiaozhi-build-on-github-actions/build-linux-packages-on-github:
-  en: a32af9bba6722a77
-  zh: df9255c4f58a2a9c
+  en: dcb7cc57edfa959f
+  zh: a9e62725e944e696
 /qiyu-xiaozhi-build-on-github-actions/replace-the-logo:
-  en: 6686ea9ca9fc3ee7
-  zh: 5d5487bdb30c747f
+  en: c271ba9e570cd819
+  zh: 15f3501fffc8bf7c
 /qiyu-xiaozhi-build-on-github-actions/update-the-preinstalled-dsh-xiaozhi-plugin:
-  en: ca81f4861a59cd51
-  zh: a5375ecd24831163
-/qiyu-xiaozhi-build-on-github-actions/update-the-source-patch:
-  en: 98943abb28a9ec37
-  zh: 2f80cf9d921da758
+  en: f2caf39291799541
+  zh: 952810bba1db71e8
+/qiyu-xiaozhi-build-on-github-actions/refresh-after-a-deepseek-harness-update:
+  en: 8f21018113c7ae05
+  zh: 8fc3c5d1a9e74baa

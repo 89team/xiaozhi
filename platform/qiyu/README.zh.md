@@ -11,10 +11,12 @@
 | `scripts/ci-build.sh` | 构建步骤：应用补丁、设置品牌、内置插件、预缓存运行时、运行桌面打包脚本、重命名安装包并生成 SHA256 文件 |
 | `scripts/apply-qiyu-branding.sh` | 设置产品名和界面文案，替换 Windows/Linux 与 macOS 图标、Windows 托盘图标和欢迎页图片，并将欢迎页登录按钮改为钉钉登录 |
 | `scripts/make-installer-assets.mjs` | 根据已提交的 Qiyu 应用图标，生成安装器横幅和卸载器侧栏图片 |
+| `scripts/make-linux-icons.mjs` | 根据 `assets/icon-qiyu.png` 生成 Linux 开始菜单所需的标准尺寸图标 |
 | `scripts/precache-primary-runtime.mjs` | 下载 Python 运行时并按 `lock.json` 校验 |
+| `scripts/check-upstream-compatibility.sh` | 在临时副本中检查已提交的 DSH 源码能否应用所有 Qiyu 补丁和品牌改动 |
 | `scripts/make-tray-ico.sh` | 在 macOS 上从 `assets/icon-qiyu.png` 重新生成 `assets/tray-qiyu.ico` |
 | `patches/local-patches.patch` | 加入预装插件逻辑和钉钉欢迎页流程，跳过 Swift 动画组件，在无更新源时保持更新检查空闲，并在内部 Windows 安装包中省略 DSH 更新策略元数据 |
-| `patches/z-linux-deb-metadata.patch` | 为 Qiyu Linux `.deb` 包指定 ASCII 包名，并补充项目主页和维护者元数据 |
+| `patches/z-linux-deb-metadata.patch` | 为 Qiyu Linux `.deb` 包指定 ASCII 包名、主页、维护者和生成的开始菜单图标集 |
 | `patches/z-linux-arm64-unpacked-path.patch` | 在打包运行时冒烟检查中，定位 Linux ARM64 对应的解包应用目录 |
 | `assets/` | 品牌图标（`icon-qiyu.icns`、`icon-qiyu.png`、`tray-qiyu.ico`）、欢迎页图片和 `dsh-xiaozhi.tgz` 插件包 |
 
@@ -38,17 +40,17 @@
 
 将 `.github/workflows/qiyu-linux-package.yml` 和 `platform/qiyu/` 提交并推送到仓库默认分支。在 **Actions** 中选择 **旗驭小智 · Linux 云端打包**，点击 **Run workflow**，选择源码分支并填写 Qiyu 安装包版本号。一次运行会同时启动原生 amd64 和 arm64 两个任务，生成适用于麒麟桌面版的 `.deb` 安装包。分别下载 `qiyu-xiaozhi-work_linux-amd64` 和 `qiyu-xiaozhi-work_linux-arm64`；每个 artifact 都包含 `.deb` 安装包及 SHA256 文件。
 
-Linux 任务使用对应架构的 Ubuntu 22.04 GitHub 托管 runner，并在 Ubuntu 20.04 容器中打包，将 glibc 构建基线保持在 2.31，与已反馈的麒麟 V10 SP1 设备一致。仍需在联想和华为设备上实际安装并启动，才能确认兼容。workflow 不会把安装包发布到 Nextcloud。
+Linux 任务使用对应架构的 Ubuntu 22.04 GitHub 托管 runner，并在 Ubuntu 20.04 容器中打包，将 glibc 构建基线保持在 2.31，与已反馈的麒麟 V10 SP1 设备一致。构建会根据 `assets/icon-qiyu.png` 生成 16–512 像素菜单图标，兼容较旧的麒麟图标主题。仍需在联想和华为设备上实际安装并启动，才能确认兼容。workflow 不会把安装包发布到 Nextcloud。
 
-`update/latest.json` 只记录当前 Qiyu 版本和各平台固定的安装包链接。Nextcloud 中的 `latest` 目录分享链接和安装包文件名保持固定，每次发布时覆盖这些安装包，并且只修改 JSON 里的 `version`。旧安装包归档到 `0.1.3` 这样的版本目录。清单地址为 `https://aiapfile.faw.cn/public.php/dav/files/yzrHNGHZG9saniJ/latest.json`。当前客户端还不会读取此清单；应用里的 DSH 版本与 Qiyu 包版本不同，后续 Qiyu 检查需要比较构建时写入应用包的 Qiyu 版本。
+`update/latest.json` 记录 Qiyu 版本和各平台固定的安装包链接。Nextcloud 中的 `latest` 目录分享链接和安装包文件名保持固定，每次发布时覆盖这些安装包，并且只修改 JSON 里的 `version`。旧安装包归档到 `0.1.3` 这样的版本目录。`latest.json` 的确切公开地址尚未确认。当前客户端不会读取此清单；实现 Qiyu 更新检查前，需要确认 JSON 的直接分享链接并验证员工电脑能够访问。检查时要比较清单版本与构建时写入应用包的 Qiyu 版本，两者和 DSH 版本不同。
 
 ## 更换 logo
 
-替换 `assets/icon-qiyu.png`（1024 × 1024，Windows/Linux 源图）和 `assets/icon-qiyu.icns`（macOS），然后重新生成 `assets/tray-qiyu.ico` 并提交三个图标文件。workflow 还会根据 `icon-qiyu.png` 生成 Windows 安装器横幅和卸载器侧栏图片，因此这两个页面也会使用同一套 Qiyu 标志和字标。workflow 会在 GitHub 上使用已提交的资源，不会在本机打包。
+替换 `assets/icon-qiyu.png`（1024 × 1024，Windows 和 Linux 源图）和 `assets/icon-qiyu.icns`（macOS），然后重新生成 `assets/tray-qiyu.ico` 并提交三个图标文件。Linux 构建会把 PNG 缩放为 hicolor 菜单图标标准尺寸；Windows 安装器横幅和卸载器侧栏也使用同一套 Qiyu 标志和字标。workflow 会在 GitHub 上使用已提交的资源，不会在本机生成安装包。
 
 ## 更新预装的 dsh-xiaozhi 插件
 
-用所需版本的插件包替换 `assets/dsh-xiaozhi.tgz`。应用首次启动时会离线安装插件到用户配置档。后续安装包含更新版插件的新 Qiyu 包后，下次启动会离线升级较旧的插件；已安装版本相同或更新时会保留现状。配置档记录此 tarball 路径，因此文件名必须保持不变：
+当前提交的 tarball 内含 `dsh-xiaozhi@0.3.0`。应用首次启动时会离线安装插件到用户配置档。后续安装包含更新版插件的新 Qiyu 包后，下次启动会离线升级较旧的插件；已安装版本相同或更新时会保留现状。替换 tarball 时，配置档记录的文件名必须保持不变：
 
 ```bash
 npm pack dsh-xiaozhi@<version> --registry https://inside-verdaccio.yqcx.faw.cn
@@ -57,15 +59,10 @@ mv dsh-xiaozhi-<version>.tgz platform/qiyu/assets/dsh-xiaozhi.tgz
 
 GitHub 托管 runner 无法访问内网 registry，因此要将插件 tarball 和 workflow 资源一起提交。构建脚本会读取 tarball 内的版本并生成 `preinstalled-plugins.json`。
 
-## 更新源码补丁
+## 更新 DeepSeek Harness 后重新打包
 
-构建前，`ci-build.sh` 会检查每个补丁能否应用到所选源码。如果补丁不再适用，请针对该源码更新对应改动并重新生成补丁：
+将导入的 DSH 源码更新合并并提交到本仓库后，运行 `bash platform/qiyu/scripts/check-upstream-compatibility.sh`。脚本会把已提交的 DSH 源码归档到临时目录，再覆盖当前 `platform/qiyu/` 文件，按文件名顺序应用所有 Qiyu 补丁、运行品牌脚本，并检查修改后的打包模块。脚本不会拉取或合并上游、修改当前工作区或生成安装包；`platform/qiyu/` 之外的 DSH 源码改动必须先提交，Qiyu overlay 改动可以暂不提交。
 
-```bash
-git diff -- <changed-files> > platform/qiyu/patches/local-patches.patch
-git apply --check platform/qiyu/patches/*.patch
-```
+如果补丁不再适用，应先针对新版 DSH 源码更新 Qiyu overlay，再打包。`ci-build.sh` 也会在应用补丁前统一检查，因此补丁漂移会让云端构建立即停止。保留 DSH 标准策略校验；Qiyu 专用 Windows 例外及其原因记录在[内部 Windows 安装包说明](../../.agents/notes/implemented/process/2026-12-30-qiyu-windows-internal-package.zh.md)中。
 
-同步 DSH 源码时，应一起检查 `package-target.ts`、`desktop-package-environment.mjs` 和 `electron-builder-config.mjs` 中 Qiyu unsigned Windows 打包相关改动。保留 DSH 标准策略校验；Qiyu 专用例外及其原因记录在[内部 Windows 安装包说明](../../.agents/notes/implemented/process/2026-12-30-qiyu-windows-internal-package.zh.md)中。
-
-当前补丁基于 2026-12-29 的 `master` 源码生成。
+每次准备分发 DSH 源码更新，都需要为每个已分发平台重新生成 Qiyu 安装包。运行现有 Windows 和 Linux workflows 以及现有 macOS 打包流程，上传产物后更新 `update/latest.json` 中的 Qiyu 版本。除非单独更新插件，否则 `dsh-xiaozhi.tgz` 可以继续使用当前版本。
