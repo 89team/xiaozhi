@@ -30,13 +30,15 @@
 
 安装包文件名使用 Qiyu 版本号；应用“关于”面板显示源码版本。应用 ID 为 `cn.faw.qiyu.xiaozhi.work`。
 
-这是供内部使用的未签名安装包，不配置更新源或强制更新策略。Qiyu 构建会设置自己的应用 ID，并跳过 DSH Windows 策略文件，因此 GitHub 托管 runner 不需要被忽略的 `apps/desktop/.env.windows` 文件，也不需要内网服务地址。DSH 自身的 Windows 打包仍使用原有策略配置。
+这是供内部使用的未签名安装包，目前没有配置 Qiyu 更新源或强制更新策略。现有「检查更新」入口仍走 DSH 更新器，不能获取 Qiyu 新版本；接好内网 Qiyu 更新服务前，请通过 Qiyu 安装包分发新版本。构建会设置自己的应用 ID，并跳过 DSH Windows 策略文件，因此 GitHub 托管 runner 不需要被忽略的 `apps/desktop/.env.windows` 文件，也不需要内网服务地址。DSH 原版仍使用原有更新菜单和策略配置。
 
 ## 在 GitHub 云端打包 Linux 版本
 
 将 `.github/workflows/qiyu-linux-package.yml` 和 `platform/qiyu/` 提交并推送到仓库默认分支。在 **Actions** 中选择 **旗驭小智 · Linux 云端打包**，点击 **Run workflow**，选择源码分支并填写 Qiyu 安装包版本号。一次运行会同时启动原生 amd64 和 arm64 两个任务，生成适用于麒麟桌面版的 `.deb` 安装包。分别下载 `qiyu-xiaozhi-work_linux-amd64` 和 `qiyu-xiaozhi-work_linux-arm64`；每个 artifact 都包含 `.deb` 安装包及 SHA256 文件。
 
-Linux 任务使用对应架构的 Ubuntu 22.04 GitHub 托管 runner，并在 Ubuntu 20.04 容器中打包，将 glibc 构建基线保持在 2.31，与已反馈的麒麟 V10 SP1 设备一致。仍需在联想和华为设备上实际安装并启动，才能确认兼容。workflow 不会发布更新源，也不会访问内网服务。
+Linux 任务使用对应架构的 Ubuntu 22.04 GitHub 托管 runner，并在 Ubuntu 20.04 容器中打包，将 glibc 构建基线保持在 2.31，与已反馈的麒麟 V10 SP1 设备一致。仍需在联想和华为设备上实际安装并启动，才能确认兼容。workflow 不会把安装包发布到 Nextcloud。
+
+`update/latest.json` 是后续 Qiyu 更新检查使用的清单。Nextcloud 中的 `latest` 目录分享链接和安装包文件名保持固定，每次发布时覆盖这些安装包，并且只修改 JSON 里的 `version`。旧安装包归档到 `0.1.3` 这样的版本目录。清单地址为 `https://aiapfile.faw.cn/public.php/dav/files/yzrHNGHZG9saniJ/latest.json`。当前客户端还不会读取此清单；现有更新菜单仍使用 DSH 更新配置。
 
 ## 更换 logo
 
@@ -44,7 +46,7 @@ Linux 任务使用对应架构的 Ubuntu 22.04 GitHub 托管 runner，并在 Ubu
 
 ## 更新预装的 dsh-xiaozhi 插件
 
-用所需版本的插件包替换 `assets/dsh-xiaozhi.tgz`。应用首次启动时会离线安装插件到用户配置档。配置档记录此文件路径，因此 tarball 文件名必须保持不变：
+用所需版本的插件包替换 `assets/dsh-xiaozhi.tgz`。应用首次启动时会离线安装插件到用户配置档。后续安装包含更新版插件的新 Qiyu 包后，下次启动会离线升级较旧的插件；已安装版本相同或更新时会保留现状。配置档记录此 tarball 路径，因此文件名必须保持不变：
 
 ```bash
 npm pack dsh-xiaozhi@<version> --registry https://inside-verdaccio.yqcx.faw.cn

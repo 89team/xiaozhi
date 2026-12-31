@@ -30,13 +30,15 @@ When the run finishes, open the run and download `qiyu-xiaozhi-work_windows-x64`
 
 The installer filename uses the Qiyu version. The app’s About panel shows the source version. Its app ID is `cn.faw.qiyu.xiaozhi.work`.
 
-This internal unsigned package has no update feed or mandatory-update policy. The Qiyu build sets its app ID and skips the DSH Windows policy file, so GitHub-hosted runners do not need the ignored `apps/desktop/.env.windows` file or intranet-only service URLs. Standard DSH Windows packaging still uses its normal policy configuration.
+This internal unsigned package currently has no Qiyu update feed or mandatory-update policy. The existing **Check for Updates** entry still follows the DSH updater and does not deliver Qiyu releases; distribute new app versions through the Qiyu installer until an internal Qiyu update service is configured. The build sets its app ID and skips the DSH Windows policy file, so GitHub-hosted runners do not need the ignored `apps/desktop/.env.windows` file or intranet-only service URLs. Standard DSH packaging keeps its normal update menu and policy configuration.
 
 ## Build Linux packages on GitHub
 
 Commit and push `.github/workflows/qiyu-linux-package.yml` and `platform/qiyu/` to the repository's default branch. In **Actions**, select **旗驭小智 · Linux 云端打包**, click **Run workflow**, choose the source branch, and enter the Qiyu package version. One run starts native amd64 and arm64 jobs together and produces `.deb` packages for Kylin Desktop. Download `qiyu-xiaozhi-work_linux-amd64` and `qiyu-xiaozhi-work_linux-arm64`; each artifact includes its `.deb` installer and SHA256 file.
 
-The Linux jobs use native Ubuntu 22.04 GitHub-hosted runners and package inside Ubuntu 20.04 containers. This keeps the build glibc baseline at 2.31, matching the reported Kylin V10 SP1 devices. Confirm installation and launch on both Lenovo and Huawei devices before treating the packages as validated for those machines. The workflow does not publish an update feed or access intranet services.
+The Linux jobs use native Ubuntu 22.04 GitHub-hosted runners and package inside Ubuntu 20.04 containers. This keeps the build glibc baseline at 2.31, matching the reported Kylin V10 SP1 devices. Confirm installation and launch on both Lenovo and Huawei devices before treating the packages as validated for those machines. The workflow does not publish packages to Nextcloud.
+
+`update/latest.json` is the manifest for a future Qiyu update check. Keep the `latest` Nextcloud folder share and installer filenames fixed, overwrite those installer files for each release, and update only `version` in this JSON. Archive previous installers in version-named folders such as `0.1.3`. The manifest URL is `https://aiapfile.faw.cn/public.php/dav/files/yzrHNGHZG9saniJ/latest.json`. The current app does not read this manifest yet; the existing update menu still follows DSH update configuration.
 
 ## Replace the logo
 
@@ -44,7 +46,7 @@ Replace `assets/icon-qiyu.png` (1024 × 1024, Windows/Linux source) and `assets/
 
 ## Update the preinstalled dsh-xiaozhi plugin
 
-Replace `assets/dsh-xiaozhi.tgz` with the desired package. On first app launch, the plugin is installed offline into the user profile. The profile records this file path, so keep the tarball filename unchanged:
+Replace `assets/dsh-xiaozhi.tgz` with the desired package. On first app launch, the plugin is installed offline into the user profile. When a newer Qiyu app package contains a newer plugin tarball, the next app launch upgrades an older installed plugin offline. An installed plugin at the same or a newer version is kept. The profile records the tarball path, so keep its filename unchanged:
 
 ```bash
 npm pack dsh-xiaozhi@<version> --registry https://inside-verdaccio.yqcx.faw.cn

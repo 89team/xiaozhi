@@ -19,6 +19,8 @@ if (!target) throw new Error(`lock.json 中没有目标 ${targetName}`)
 
 const GITHUB_MIRROR = process.env.DSH_GITHUB_MIRROR ?? 'https://gh-proxy.com/'
 const PYPI_MIRROR = process.env.DSH_PYPI_MIRROR ?? 'https://pypi.tuna.tsinghua.edu.cn/'
+const curlHelp = spawnSync('curl', ['--help', 'all'], { encoding: 'utf8' })
+const retryAllErrors = `${curlHelp.stdout ?? ''}${curlHelp.stderr ?? ''}`.includes('--retry-all-errors')
 
 function mirrorUrl(url) {
   if (url.startsWith('https://github.com/')) return GITHUB_MIRROR + url
@@ -34,7 +36,10 @@ function fetchAsset(url, sha256) {
     if (digest === sha256) return '已缓存'
   }
   const partial = join(cacheDir, `.precache-${sha256}.partial`)
-  const result = spawnSync('curl', ['-L', '-s', '-S', '--retry', '5', '--retry-all-errors', '--max-time', '600', '-o', partial, mirrorUrl(url)], { encoding: 'utf8' })
+  const result = spawnSync('curl', [
+    '-L', '-s', '-S', '--retry', '5', ...(retryAllErrors ? ['--retry-all-errors'] : []),
+    '--max-time', '600', '-o', partial, mirrorUrl(url),
+  ], { encoding: 'utf8' })
   if (result.status !== 0) throw new Error(`下载失败：${url}\n${result.stderr}`)
   const digest = createHash('sha256').update(readFileSync(partial)).digest('hex')
   if (digest !== sha256) throw new Error(`校验不一致，不放入缓存：${url}（期望 ${sha256}，实际 ${digest}）`)
